@@ -142,3 +142,21 @@ test("@supports selector(*) issue #232", t => {
 	div { color: red; }
 }`), `@supports selector(*){.my-prefix div{color:red}}`);
 });
+
+test("CSS nesting, issue #258", t => {
+	let c = new CssPrefixer("my-prefix");
+
+	t.assert.strictEqual(c.process(`:host {
+	color: #fff;
+
+	& h1 {
+		padding-bottom: 0.5rem;
+	}
+}`), `.my-prefix{color:#fff;& h1{padding-bottom:0.5rem}}`);
+	t.assert.strictEqual(c.process(`div { & span {} }`), `.my-prefix div{& span{}}`);
+	t.assert.strictEqual(c.process(`div { &:hover {} }`), `.my-prefix div{&:hover{}}`);
+	t.assert.strictEqual(c.process(`div { & span { & b {} } }`), `.my-prefix div{& span{& b{}}}`);
+	t.assert.strictEqual(c.process(`div { @media (min-width: 20em) { & span {} } }`), `.my-prefix div{@media (min-width:20em){& span{}}}`);
+	t.assert.strictEqual(c.process(`div { span {} }`), `.my-prefix div{span {}}`);
+	t.assert.strictEqual(c.process(`div { .parent & {} }`), `.my-prefix div{.parent & {}}`);
+});

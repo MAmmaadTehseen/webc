@@ -32,6 +32,17 @@ class CssPrefixer {
 
 		let skipLevel = 0;
 
+		// CSS nesting: selectors of nested rules are relative to their (already prefixed) parent rule
+		let nestedSelectors = new Set();
+		walk(ast, {
+			visit: "Rule",
+			enter: function(node) {
+				if(this.rule && node.prelude.type === "SelectorList") {
+					node.prelude.children.forEach(selector => nestedSelectors.add(selector));
+				}
+			}
+		});
+
 		walk(ast, {
 			visit: "Selector",
 			enter: (node, item, list) => {
@@ -102,7 +113,7 @@ class CssPrefixer {
 					}
 				} else {
 					// list won’t exist for `@supports selector(*)` (but we don’t want to prefix that anyway)
-					if(list) {
+					if(list && !nestedSelectors.has(node)) {
 						// Prepand the prefix class in front of all selectors
 						// which don't include :host or :host-context
 						node.children.prepend(
